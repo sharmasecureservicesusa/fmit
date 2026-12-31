@@ -23,27 +23,15 @@ echo "Package name "$PKGNAME
 rm -fr $PKGNAME
 mkdir -p $PKGNAME
 
-echo "List dependencies:"
-DEPS=`objdump -p $BINFILE |grep NEEDED |awk '{ print $2 }'`
-for dep in $DEPS; do
-    dpkg -S $dep |grep -v chefdk
-    deplist=`dpkg -S $dep |grep -v chefdk |sed 's/:.*$//g'`
-    depdpkg=`echo "$deplist" |sort |uniq`
-    depcurver=`dpkg -s $depdpkg |grep 'Version' |awk '{ print $2 }' |sed 's/:.*$//g' |sed 's/-.*$//g' |sed 's/+.*$//g'`
-    echo "Dependency "$dep"    in package:"$depdpkg"    version:"$depcurver
-    echo $depdpkg >> Depends_$PKGNAME
-done
-DEPENDS=`cat Depends_$PKGNAME |sort |uniq`
-rm -f Depends_$PKGNAME
-DEPENDS=`echo $DEPENDS |sed 's/ /,\ /g'`
-echo "Automatic detection of Depends: "$DEPENDS
-# This list if too dependent on external repo used for Travis CI ...
-# ... so let's overwrite it with a predefined list of packages
-# (http://packages.ubuntu.com/precise/allpackages can help to build it)
-DEPENDS=`cat package_deb.Depends_$DISTRIB`
-# If cannot list the dependencies properly, skip them ...
-# DEPENDS=""
-echo "Replaced by predefined list Depends: "$DEPENDS
+echo "Detecting dependencies..."
+mkdir -p $PKGNAME/DEBIAN
+dpkg-shlibdeps -d$PKGNAME/usr/bin $PKGNAME/usr/bin/fmit > $PKGNAME/DEBIAN/shlibs.deps 2>/dev/null
+DEPENDS=`dpkg-shlibdeps $PKGNAME/usr/bin/fmit 2>/dev/null | grep -oP 'Depends: \K.*' | sed 's/,/ /g' | tr ' ' '\n' | sort -u | tr '\n' ',' | sed 's/,$//' | sed 's/,/, /g'`
+if [ -z "$DEPENDS" ]; then
+    echo "Warning: dpkg-shlibdeps failed, using minimal dependencies"
+    DEPENDS="libc6, libfftw3-bin"
+fi
+echo "Detected dependencies: $DEPENDS"
 
 
 # Build the file tree
@@ -65,8 +53,8 @@ cp ../README.txt $PKGNAME/usr/share/doc/fmit/
 cp ../COPYING_*.txt $PKGNAME/usr/share/doc/fmit/
 
 # The menu related files
-mkdir -p $PKGNAME/usr/share/appdata
-cp fmit.appdata.xml $PKGNAME/usr/share/appdata/
+mkdir -p $PKGNAME/usr/share/metadata
+cp fmit.appdata.xml $PKGNAME/usr/share/metadata/
 mkdir -p $PKGNAME/usr/share/applications
 cp fmit.desktop $PKGNAME/usr/share/applications/
 mkdir -p $PKGNAME/usr/share/menu

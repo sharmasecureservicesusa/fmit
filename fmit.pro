@@ -21,7 +21,6 @@
 #                        (only acs_qt works on Windows)
 CONFIG += acs_qt
 
-
 # ------------------------------------------------------------------------------
 # (modify the following at your own risks !) -----------------------------------
 
@@ -37,6 +36,8 @@ FMITBRANCHGITPRO = $$system(git rev-parse --abbrev-ref HEAD)
 message(Git: FMIT version: $$FMITVERSIONPRO Branch: $$FMITBRANCHGITPRO)
 DEFINES += FMITVERSION=$$FMITVERSIONPRO
 DEFINES += FMITBRANCHGIT=$$FMITBRANCHGITPRO
+
+DEFINES += QT_DISABLE_DEPRECATED_UP_TO=0x050F00
 
 # To place the application's files in the proper folder
 isEmpty(PREFIX){
@@ -107,10 +108,10 @@ win32 {
     }
     !isEmpty(FFT_LIBDIR){
         message(FFT_LIBDIR=$$FFT_LIBDIR)
-        INCLUDEPATH += $$FFT_LIBDIR
-        LIBS += -L$$FFT_LIBDIR
+        INCLUDEPATH += $$FFT_LIBDIR/include
+        LIBS += -L$$FFT_LIBDIR/lib
     }
-    msvc: LIBS += $$FFT_LIBDIR/libfftw3-3.lib
+    msvc: LIBS += $$FFT_LIBDIR/lib/fftw3.lib
     gcc: LIBS += -lfftw3-3
     # msvc: LIBS += $$FFT_LIBDIR/libfftw3f-3.lib
     # gcc: LIBS += -lfftw3f-3
@@ -132,10 +133,15 @@ win32 {
     msvc: LIBS += glu32.lib
     gcc: LIBS += -lopengl32
     gcc: LIBS += -glu32
+    CONFIG -= console
+    CONFIG += windows
+    CONFIG -= app_bundle
 }
 
+SOURCES += src/WindowsConsole.cpp
+HEADERS += src/WindowsConsole.h
 
-QT += core gui opengl multimedia svg
+QT += core gui opengl openglwidgets multimedia svg
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 macx: QT += network
 
@@ -231,6 +237,7 @@ TRANSLATIONS = tr/fmit_de.ts \
                tr/fmit_pt.ts \
                tr/fmit_pt_BR.ts \
                tr/fmit_ru.ts \
+               tr/fmit_ta.ts \
                tr/fmit_pl.ts \
                tr/fmit_zh_Hans.ts \
                tr/fmit_nb_NO.ts
@@ -281,7 +288,7 @@ iconsym.path = $$PREFIX/share/icons/hicolor/symbolic/apps
 iconsym.files = ui/images/fmit-symbolic.svg
 iconpng.path = $$PREFIX/share/icons/hicolor/128x128/apps
 iconpng.files = ui/images/fmit.png
-appdata.path = $$PREFIX/share/appdata
+appdata.path = $$PREFIX/share/metadata
 appdata.files = $$OUT_PWD/distrib/fmit.appdata.xml
 appdata.CONFIG += no_check_exist
 INSTALLS += target scales translations shortcut iconsvg iconsym iconpng appdata
